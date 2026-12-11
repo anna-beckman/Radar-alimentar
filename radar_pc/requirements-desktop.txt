@@ -1,0 +1,4 @@
+# Dependências opcionais SOMENTE se desejar gerar o .exe nativo do Windows com WebView2.
+# Para rodar com Python (Iniciar_Radar_PC.bat ou iniciar.sh), NENHUMA biblioteca externa é necessária!
+pywebview>=5.3
+pyinstaller>=6.10

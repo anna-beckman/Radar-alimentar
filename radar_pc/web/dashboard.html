@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar Alimentar PC — CAISANMapper</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <!-- Leaflet opcional (carrega quando há internet; se offline, app usa mapa Canvas local) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra Superior Fixa -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">◎</div>
+        <div>
+          <div>Radar Alimentar PC</div>
+          <div style="font-size:11px;font-weight:500;color:#64748b;">
+            Central Desktop • Hotspot Wi-Fi &amp; Cabo USB (Android + iPhone)
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn" id="undoBtn" onclick="doUndo()" disabled title="Desfazer (Ctrl+Z)">
+          ↩ Desfazer
+        </button>
+        <button class="btn" id="redoBtn" onclick="doRedo()" disabled title="Refazer (Ctrl+Y)">
+          ↪ Refazer
+        </button>
+        <button class="btn" id="historyBtn" onclick="toggleHistoryDrawer()">
+          🕘 Histórico
+        </button>
+
+        <div class="dropdown">
+          <button class="btn btn-primary" onclick="toggleExportMenu(event)">
+            ⬇ Exportar Dados ▾
+          </button>
+          <div class="dropdown-menu" id="exportMenu">
+            <button class="dropdown-item" onclick="downloadExport('zip')">📦 Pacote Completo (.ZIP)</button>
+            <button class="dropdown-item" onclick="downloadExport('pins.csv')">📊 Pins / Estabelecimentos (.CSV Excel)</button>
+            <button class="dropdown-item" onclick="downloadExport('questionarios.csv')">📋 Planilha de Questionários (.CSV)</button>
+            <button class="dropdown-item" onclick="downloadExport('notas.csv')">📝 Notas de Campo (.CSV)</button>
+            <button class="dropdown-item" onclick="downloadExport('trajetos.csv')">🛣 Caminhos Percorridos (.CSV)</button>
+            <hr style="border:none;border-top:1px solid #e5e7eb;margin:4px 0;"/>
+            <button class="dropdown-item" onclick="downloadExport('geojson')">🗺 Mapa para QGIS (.GeoJSON)</button>
+            <button class="dropdown-item" onclick="downloadExport('json')">{ } JSON Completo (.JSON)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Menu Lateral -->
+      <aside class="sidebar">
+        <button class="nav-item active" data-tab="receive" onclick="openTab('receive')">
+          <span>📡 Receber (Hotspot / USB)</span>
+          <span class="nav-count" id="cntBatches">0</span>
+        </button>
+        <button class="nav-item" data-tab="map" onclick="openTab('map')">
+          <span>🗺 Mapa Interativo</span>
+          <span class="nav-count" id="cntTracks">0</span>
+        </button>
+        <button class="nav-item" data-tab="pins" onclick="openTab('pins')">
+          <span>📍 Estabelecimentos</span>
+          <span class="nav-count" id="cntPins">0</span>
+        </button>
+        <button class="nav-item" data-tab="questionnaires" onclick="openTab('questionnaires')">
+          <span>📋 Questionários</span>
+          <span class="nav-count" id="cntQ">0</span>
+        </button>
+        <button class="nav-item" data-tab="notes" onclick="openTab('notes')">
+          <span>📝 Bloco de Notas</span>
+          <span class="nav-count" id="cntNotes">0</span>
+        </button>
+
+        <div class="sidebar-footer">
+          <strong>Atalhos:</strong><br/>
+          <code>Ctrl+Z</code> Desfazer<br/>
+          <code>Ctrl+Y</code> Refazer<br/><br/>
+          <span id="liveStatus">● Servidor local ativo</span>
+        </div>
+      </aside>
+
+      <!-- Área Principal -->
+      <main class="content">
+        <!-- Barra Global de Filtros -->
+        <div class="filters-bar">
+          <input type="text" id="filterSearch" placeholder="Buscar por ambiente, quadra, rua, resposta ou nota..." oninput="scheduleReload()" />
+          <select id="filterType" onchange="loadState()">
+            <option value="">Todos os tipos</option>
+            <option value="saudavel">Saudável</option>
+            <option value="misto">Misto</option>
+            <option value="nao_saudavel">Não saudável</option>
+          </select>
+          <select id="filterBlock" onchange="loadState()">
+            <option value="">Todas as quadras</option>
+          </select>
+          <select id="filterEnv" onchange="loadState()">
+            <option value="">Todos os ambientes</option>
+          </select>
+          <select id="filterBatch" onchange="loadState()">
+            <option value="">Todas as coletas</option>
+          </select>
+          <button class="btn btn-sm" onclick="clearFilters()">Limpar</button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Estabelecimentos / Pins</div>
+            <div class="kpi-val" id="kpiPins">0</div>
+            <div class="kpi-sub" id="kpiBreakdown">0 saud. • 0 mist. • 0 não saud.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Questionários</div>
+            <div class="kpi-val" id="kpiQ">0</div>
+            <div class="kpi-sub">Respondidos no recorte</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Notas de Campo</div>
+            <div class="kpi-val" id="kpiNotes">0</div>
+            <div class="kpi-sub">Estab., ruas e quadras</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Trajeto Percorrido</div>
+            <div class="kpi-val" id="kpiDist">0 m</div>
+            <div class="kpi-sub" id="kpiTrackPts">0 pontos GPS</div>
+          </div>
+        </div>
+
+        <!-- ABA 1: RECEBER DADOS (HOTSPOT + USB) -->
+        <section class="panel active" id="panel-receive">
+          <div class="grid-2">
+            <div class="card">
+              <h2>📡 Transferir via Hotspot / Wi-Fi (Android &amp; iPhone)</h2>
+              <p class="card-sub">
+                Ligue o Hotspot do PC, conecte o Samsung ou iPhone e leia o QR Code com a câmera do celular.
+              </p>
+              <div class="qr-layout">
+                <div class="qr-box">
+                  <img id="qrImage" alt="QR Code para envio pelo celular" />
+                </div>
+                <div style="flex:1;min-width:210px;">
+                  <label style="font-size:12px;font-weight:700;color:#374151;">Interface de Rede / Hotspot</label>
+                  <select id="ipSelect" style="width:100%;margin-top:4px;padding:7px;border-radius:8px;border:1px solid #d1d5db;" onchange="updateQrForIp()"></select>
+                  <div class="url-pill" id="uploadUrlText">Carregando...</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="openHotspot()">📶 Ligar / Abrir Hotspot</button>
+                    <button class="btn" onclick="loadNetwork()">🔄 Atualizar IP</button>
+                    <button class="btn" onclick="copyUploadUrl()">📋 Copiar Link</button>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:12px;font-size:12px;color:#475569;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+                <strong>Dica rápida (sem procurar arquivo):</strong> No app Radar Alimentar toque em
+                <em>Relatórios → Exportar → Copiar JSON Completo</em>, abra o QR Code no celular e toque em <strong>Colar e Enviar</strong>.
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>🔌 Importar via Cabo USB ou Arquivo Local</h2>
+              <p class="card-sub">
+                Importe <strong>.ZIP</strong>, <strong>.JSON</strong>, <strong>.GeoJSON</strong> ou <strong>.CSV</strong> direto do cabo USB (Android ou iPhone) ou pasta local.
+              </p>
+              <div class="form-group">
+                <label for="pcBatchLabel">Rótulo opcional para esta importação</label>
+                <input type="text" id="pcBatchLabel" placeholder="Ex.: Coleta Manhã - Equipe 2" />
+              </div>
+              <div class="dropzone" id="pcDropzone" onclick="document.getElementById('pcFileInput').click()">
+                <div style="font-size:26px;margin-bottom:4px;">📂</div>
+                <strong>Clique para escolher arquivo (USB / PC) ou arraste e solte aqui</strong>
+                <div style="font-size:12px;color:#64748b;margin-top:4px;">
+                  Samsung USB: <code>Android/data/com.example.radaralimentar/files/radar_alimentar_exports</code><br/>
+                  iPhone USB: <code>Dispositivos Apple / Finder → Arquivos → Radar Alimentar</code>
+                </div>
+                <input type="file" id="pcFileInput" multiple style="display:none;" onchange="handlePcFiles(this.files)" />
+              </div>
+              <div style="margin-top:10px;display:flex;gap:8px;">
+                <button class="btn" onclick="openPasteJsonModal()">📋 Colar JSON direto no PC</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>📦 Coletas Importadas (Mesclagem Automática sem Duplicatas)</h2>
+            <p class="card-sub">Você pode importar de vários celulares/dias — registros duplicados são ignorados automaticamente.</p>
+            <div class="table-wrap" id="batchesTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- ABA 2: MAPA -->
+        <section class="panel" id="panel-map">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 style="margin:0;">🗺 Mapa de Estabelecimentos e Trajetos</h2>
+                <div style="font-size:12px;color:#64748b;">Verde = Saudável • Amarelo = Misto • Vermelho = Não saudável • Azul = Trajeto</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm" onclick="toggleMapMode()" id="toggleMapModeBtn">Alternar Mapa Offline/Online</button>
+                <button class="btn btn-sm" onclick="fitMapBounds()">🎯 Enquadrar Tudo</button>
+              </div>
+            </div>
+            <div class="map-container">
+              <div class="map-mode-pill" id="mapModePill">Mapa Online (OpenStreetMap)</div>
+              <div id="leafletMap"></div>
+              <canvas id="offlineCanvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABA 3: ESTABELECIMENTOS / PINS -->
+        <section class="panel" id="panel-pins">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 style="margin:0;">📍 Estabelecimentos e Pins</h2>
+                <div style="font-size:12px;color:#64748b;">Clique em Editar para ajustar categoria, tipo, endereço, coordenadas ou respostas de questionário.</div>
+              </div>
+              <button class="btn btn-primary" onclick="openPinModal(null)">+ Novo Pin Manual</button>
+            </div>
+            <div class="table-wrap" id="pinsTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- ABA 4: QUESTIONÁRIOS -->
+        <section class="panel" id="panel-questionnaires">
+          <div class="card">
+            <h2>📊 Resumo Estatístico por Pergunta</h2>
+            <p class="card-sub">Frequência de respostas sobre os registros filtrados atualmente.</p>
+            <div id="questionStatsWrap"></div>
+          </div>
+          <div class="card">
+            <h2>📋 Planilha de Questionários Respondidos</h2>
+            <div class="table-wrap" id="questionTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- ABA 5: BLOCO DE NOTAS -->
+        <section class="panel" id="panel-notes">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 style="margin:0;">📝 Notas de Campo</h2>
+                <div style="font-size:12px;color:#64748b;">Anotações por estabelecimento, rua ou quadra.</div>
+              </div>
+              <button class="btn btn-primary" onclick="openNoteModal(null)">+ Nova Nota</button>
+            </div>
+            <div class="table-wrap" id="notesTableWrap"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Painel Lateral de Histórico (Desfazer / Refazer) -->
+  <aside class="drawer" id="historyDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;">🕘 Histórico de Alterações</strong>
+      <button class="btn btn-sm" onclick="toggleHistoryDrawer()">✕</button>
+    </div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:10px;">
+      Use <code>Ctrl+Z</code> para desfazer ou <code>Ctrl+Y</code> para refazer qualquer edição, exclusão ou importação.
+    </div>
+    <div id="historyList" style="flex:1;overflow-y:auto;"></div>
+  </aside>
+
+  <!-- Modal de Edição / Criação de Pin & Respostas -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="pinModalTitle" style="margin:0;">Editar Estabelecimento</h2>
+        <button class="btn btn-sm" onclick="closeModal('pinModal')">✕</button>
+      </div>
+      <input type="hidden" id="editPinId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editPinEnv">Ambiente</label>
+          <input type="text" id="editPinEnv" list="envDatalist" onchange="syncTypeFromCatalog()" />
+          <datalist id="envDatalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="editPinType">Tipo</label>
+          <select id="editPinType">
+            <option value="saudavel">Saudável</option>
+            <option value="misto">Misto</option>
+            <option value="nao_saudavel">Não saudável</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editPinBlock">Quadra</label>
+          <input type="text" id="editPinBlock" placeholder="Ex.: Quadra 403 Norte" />
+        </div>
+        <div class="form-group">
+          <label for="editPinStreet">Rua / Alameda</label>
+          <input type="text" id="editPinStreet" placeholder="Ex.: Alameda 9" />
+        </div>
+        <div class="form-group">
+          <label for="editPinNeighborhood">Bairro / Setor</label>
+          <input type="text" id="editPinNeighborhood" />
+        </div>
+        <div class="form-group">
+          <label for="editPinCity">Cidade</label>
+          <input type="text" id="editPinCity" />
+        </div>
+        <div class="form-group">
+          <label for="editPinLat">Latitude</label>
+          <input type="number" step="any" id="editPinLat" />
+        </div>
+        <div class="form-group">
+          <label for="editPinLng">Longitude</label>
+          <input type="number" step="any" id="editPinLng" />
+        </div>
+      </div>
+
+      <div id="editPinAnswersBox" style="margin-top:8px;"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="btn" onclick="closeModal('pinModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="savePinModal()">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Nota -->
+  <div class="modal-backdrop" id="noteModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="noteModalTitle" style="margin:0;">Nova Nota</h2>
+        <button class="btn btn-sm" onclick="closeModal('noteModal')">✕</button>
+      </div>
+      <input type="hidden" id="editNoteId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editNoteScope">Escopo</label>
+          <select id="editNoteScope">
+            <option value="block">Quadra</option>
+            <option value="street">Rua</option>
+            <option value="establishment">Estabelecimento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editNoteEst">Estabelecimento (se aplicável)</label>
+          <input type="text" id="editNoteEst" />
+        </div>
+        <div class="form-group">
+          <label for="editNoteBlock">Quadra</label>
+          <input type="text" id="editNoteBlock" />
+        </div>
+        <div class="form-group">
+          <label for="editNoteStreet">Rua</label>
+          <input type="text" id="editNoteStreet" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="editNoteTitle">Título</label>
+        <input type="text" id="editNoteTitle" />
+      </div>
+      <div class="form-group">
+        <label for="editNoteContent">Conteúdo</label>
+        <textarea id="editNoteContent" rows="4"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button class="btn" onclick="closeModal('noteModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveNoteModal()">Salvar Nota</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Colar JSON no PC -->
+  <div class="modal-backdrop" id="pasteJsonModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;">📋 Colar JSON Completo no PC</h2>
+        <button class="btn btn-sm" onclick="closeModal('pasteJsonModal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label for="pcPasteLabel">Rótulo da coleta (opcional)</label>
+        <input type="text" id="pcPasteLabel" placeholder="Ex.: Backup JSON" />
+      </div>
+      <div class="form-group">
+        <label for="pcPasteText">JSON</label>
+        <textarea id="pcPasteText" rows="8" style="font-family:monospace;font-size:12px;"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn" onclick="closeModal('pasteJsonModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="submitPcPasteJson()">Importar JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

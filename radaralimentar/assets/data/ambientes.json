@@ -1,0 +1,82 @@
+[
+  {
+    "nome": "Hortifrutis / Frutarias",
+    "tipo": "saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Açougues",
+    "tipo": "saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Peixarias",
+    "tipo": "saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Feira livre",
+    "tipo": "saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Mercados / Supermercados",
+    "tipo": "misto",
+    "questionario": false
+  },
+  {
+    "nome": "Padarias",
+    "tipo": "misto",
+    "questionario": false
+  },
+  {
+    "nome": "Restaurantes",
+    "tipo": "misto",
+    "questionario": false
+  },
+  {
+    "nome": "Lanchonetes",
+    "tipo": "nao_saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Bares",
+    "tipo": "nao_saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Distribuidoras de bebidas",
+    "tipo": "nao_saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Açaíterias",
+    "tipo": "nao_saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Sorveterias",
+    "tipo": "nao_saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Lojas de doces",
+    "tipo": "nao_saudavel",
+    "questionario": false
+  },
+  {
+    "nome": "Quadras Poliesportivas / Ginásio",
+    "tipo": "saudavel",
+    "questionario": true
+  },
+  {
+    "nome": "Praça",
+    "tipo": "saudavel",
+    "questionario": true
+  },
+  {
+    "nome": "CRAS",
+    "tipo": "saudavel",
+    "questionario": true
+  }
+]

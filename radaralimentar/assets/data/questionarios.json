@@ -1,0 +1,140 @@
+[
+  {
+    "ambiente": "Quadras Poliesportivas / Ginásio",
+    "tipo": "saudavel",
+    "perguntas": [
+      {
+        "id": "acesso_quadra",
+        "pergunta": "Acesso: A quadra é de acesso livre à comunidade ou possui portões trancados?",
+        "tipo": "multipla_escolha",
+        "opcoes": [
+          "Livre",
+          "Restrito/Com agendamento",
+          "Trancada/Sem acesso"
+        ],
+        "obrigatoria": true
+      },
+      {
+        "id": "cobertura_protecao_solar",
+        "pergunta": "Cobertura e Proteção Solar: A quadra está coberta?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "condicoes_piso",
+        "pergunta": "O piso da quadra está em boas condições (pintura visível, sem rachaduras que ofereçam risco)?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "equipamentos_esportivos",
+        "pergunta": "Os equipamentos esportivos estão presentes e íntegros (traves de gol, tabelas/aros de basquete, postes de rede)?",
+        "tipo": "multipla_escolha",
+        "opcoes": [
+          "Todos íntegros",
+          "Parcialmente danificados",
+          "Ausentes"
+        ],
+        "obrigatoria": true
+      },
+      {
+        "id": "cercamento",
+        "pergunta": "Cercamento: Há alambrado ou grade de proteção ao redor da quadra em bom estado?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "iluminacao",
+        "pergunta": "Iluminação: Possui refletores para uso noturno?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      }
+    ]
+  },
+  {
+    "ambiente": "Praça",
+    "tipo": "saudavel",
+    "perguntas": [
+      {
+        "id": "iluminacao_artificial",
+        "pergunta": "Há postes de iluminação artificial?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "iluminacao_artificial_inteira",
+        "pergunta": "As lâmpadas parecem funcionais/inteiras?",
+        "tipo": "multipla_escolha",
+        "opcoes": ["Sim", "Não", "Parcialmente"],
+        "obrigatoria": false
+      },
+      {
+        "id": "caminhada_calcamento",
+        "pergunta": "Existe pista própria para caminhada ou calçada contínua no entorno?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "caminhada_calcamento_inteiro",
+        "pergunta": "O piso é regular e seguro (sem buracos graves, desníveis ou mato alto invadindo)?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": false
+      },
+      {
+        "id": "parquinho_infantil",
+        "pergunta": "Há área infantil?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "parquinho_infantil_integro",
+        "pergunta": "Os brinquedos estão íntegros e seguros para uso?",
+        "tipo": "multipla_escolha",
+        "opcoes": ["Sim", "Não", "Parcialmente quebrados/enferrujados"],
+        "obrigatoria": false
+      },
+      {
+        "id": "academia_ar_livre",
+        "pergunta": "Possui equipamentos de ginástica?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "academia_ar_livre_conservada",
+        "pergunta": "Estão em bom estado de conservação?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": false
+      }
+    ]
+  },
+  {
+    "ambiente": "CRAS",
+    "tipo": "saudavel",
+    "perguntas": [
+      {
+        "id": "cras_identificacao",
+        "pergunta": "O prédio possui placa oficial de identificação visível?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      },
+      {
+        "id": "cras_proximo_transporte",
+        "pergunta": "Está próximo a ponto de transporte público?",
+        "tipo": "sim_nao",
+        "opcoes": ["Sim", "Não"],
+        "obrigatoria": true
+      }
+    ]
+  }
+]

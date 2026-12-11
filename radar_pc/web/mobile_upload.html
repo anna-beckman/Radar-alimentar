@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Enviar Dados — Radar Alimentar</title>
+  <style>
+    :root {
+      --green: #2e7d32;
+      --green-dark: #1b5e20;
+      --bg: #f3f6f4;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --red: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+      line-height: 1.45;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, var(--green-dark), var(--green));
+      color: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(27, 94, 32, 0.22);
+    }
+    header h1 { margin: 0 0 4px; font-size: 20px; }
+    header p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .card {
+      background: var(--card);
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fafafa;
+      color: var(--text);
+    }
+    textarea { min-height: 150px; resize: vertical; font-family: monospace; font-size: 12.5px; }
+    input:focus, textarea:focus { outline: none; border-color: var(--green); background: #fff; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      padding: 11px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: #e8f5e9;
+      border-color: var(--green);
+      color: var(--green-dark);
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary { background: #e8f5e9; color: var(--green-dark); border: 1px solid #a5d6a7; }
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .file-box {
+      border: 2px dashed #9ca3af;
+      border-radius: 12px;
+      padding: 22px 14px;
+      text-align: center;
+      background: #fafafa;
+    }
+    .file-box input[type="file"] {
+      width: 100%;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .status {
+      display: none;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .status.ok { display: block; background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; }
+    .status.err { display: block; background: #fee2e2; color: var(--red); border: 1px solid #fca5a5; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Radar Alimentar → PC</h1>
+      <p>Envie suas coletas do Android (Samsung) ou iPhone direto para o computador.</p>
+    </header>
+
+    <div class="card">
+      <label for="batchLabel">Rótulo da coleta (opcional)</label>
+      <input type="text" id="batchLabel" placeholder="Ex.: Equipe 1 - Quadra 403 Norte" />
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabJsonBtn" onclick="switchTab('json')">
+        1. Colar JSON (Rápido)
+      </button>
+      <button type="button" class="tab-btn" id="tabFileBtn" onclick="switchTab('file')">
+        2. Enviar Arquivo
+      </button>
+    </div>
+
+    <div class="card" id="panelJson">
+      <div class="hint">
+        <strong>Passo a passo (2 toques):</strong><br/>
+        1. No app <strong>Radar Alimentar</strong> → <em>Relatórios → Exportar → Copiar JSON Completo</em>.<br/>
+        2. Toque na caixa abaixo, escolha <strong>Colar</strong> (Android ou iPhone) e toque em <strong>Enviar</strong>.
+      </div>
+      <label for="jsonText">JSON copiado do app</label>
+      <textarea id="jsonText" placeholder="Toque aqui e clique em Colar..."></textarea>
+      <button type="button" class="btn btn-secondary" id="pasteBtn" onclick="tryPasteClipboard()">
+        Colar da Área de Transferência
+      </button>
+      <button type="button" class="btn btn-primary" id="sendJsonBtn" onclick="sendJson()">
+        Enviar JSON para o PC
+      </button>
+      <div class="status" id="jsonStatus"></div>
+    </div>
+
+    <div class="card hidden" id="panelFile">
+      <div class="hint">
+        Aceita <strong>.ZIP</strong> (Pacote Completo), <strong>.JSON</strong>, <strong>.GeoJSON</strong> ou <strong>.CSV</strong>.<br/>
+        No <strong>iPhone</strong>, selecione em <em>Arquivos → No Meu iPhone → Radar Alimentar</em>.
+      </div>
+      <div class="file-box">
+        <strong>Escolha um ou mais arquivos exportados</strong>
+        <!-- Sem restrição rígida de accept para o Safari do iPhone permitir .zip e .geojson -->
+        <input type="file" id="fileInput" multiple />
+      </div>
+      <button type="button" class="btn btn-primary" id="sendFileBtn" onclick="sendFiles()">
+        Enviar Arquivo(s) para o PC
+      </button>
+      <div class="status" id="fileStatus"></div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(mode) {
+      document.getElementById('tabJsonBtn').classList.toggle('active', mode === 'json');
+      document.getElementById('tabFileBtn').classList.toggle('active', mode === 'file');
+      document.getElementById('panelJson').classList.toggle('hidden', mode !== 'json');
+      document.getElementById('panelFile').classList.toggle('hidden', mode !== 'file');
+    }
+
+    function showStatus(id, ok, msg) {
+      const el = document.getElementById(id);
+      el.className = 'status ' + (ok ? 'ok' : 'err');
+      el.innerHTML = msg;
+    }
+
+    async function tryPasteClipboard() {
+      const ta = document.getElementById('jsonText');
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const txt = await navigator.clipboard.readText();
+          if (txt && txt.trim()) {
+            ta.value = txt;
+            showStatus('jsonStatus', true, 'JSON colado! Agora toque em "Enviar JSON para o PC".');
+            return;
+          }
+        } catch (e) {
+          // Safari iOS em HTTP local bloqueia leitura programática — orienta colar nativo
+        }
+      }
+      ta.focus();
+      showStatus(
+        'jsonStatus',
+        false,
+        'No iPhone/HTTP local, toque dentro da caixa acima e selecione "Colar" no menu do celular.'
+      );
+    }
+
+    async function sendJson() {
+      const btn = document.getElementById('sendJsonBtn');
+      const raw = document.getElementById('jsonText').value.trim();
+      const label = document.getElementById('batchLabel').value.trim();
+      if (!raw) {
+        showStatus('jsonStatus', false, 'Cole primeiro o JSON copiado do Radar Alimentar.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      try {
+        const res = await fetch('/api/import-json', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ raw_json: raw, label: label, source: 'wifi_json' })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Falha ao enviar.');
+        document.getElementById('jsonText').value = '';
+        showStatus(
+          'jsonStatus',
+          true,
+          `Enviado com sucesso!<br/>+${data.pins_added} pins (${data.pins_skipped} duplicados), +${data.tracks_added} pontos de trajeto, +${data.notes_added} notas.`
+        );
+      } catch (err) {
+        showStatus('jsonStatus', false, 'Erro: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar JSON para o PC';
+      }
+    }
+
+    async function sendFiles() {
+      const input = document.getElementById('fileInput');
+      const files = Array.from(input.files || []);
+      const label = document.getElementById('batchLabel').value.trim();
+      const btn = document.getElementById('sendFileBtn');
+      if (!files.length) {
+        showStatus('fileStatus', false, 'Selecione pelo menos um arquivo primeiro.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      let totalPins = 0, totalTracks = 0, totalNotes = 0, totalSkipped = 0;
+      try {
+        for (const file of files) {
+          const qs = new URLSearchParams({
+            filename: file.name,
+            label: label || file.name,
+            source: 'wifi_file'
+          });
+          const res = await fetch('/api/upload-file?' + qs.toString(), {
+            method: 'POST',
+            body: file
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(file.name + ': ' + (data.error || 'Erro ao importar.'));
+          totalPins += data.pins_added;
+          totalTracks += data.tracks_added;
+          totalNotes += data.notes_added;
+          totalSkipped += data.pins_skipped;
+        }
+        input.value = '';
+        showStatus(
+          'fileStatus',
+          true,
+          `Transferência concluída (${files.length} arquivo(s))!<br/>+${totalPins} pins (${totalSkipped} duplicados), +${totalTracks} pontos de trajeto, +${totalNotes} notas.`
+        );
+      } catch (err) {
+        showStatus('fileStatus', false, 'Erro: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar Arquivo(s) para o PC';
+      }
+    }
+  </script>
+</body>
+</html>
